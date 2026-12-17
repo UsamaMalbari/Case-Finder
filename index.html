@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Case Finder">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Case Size Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#14171c; --ink2:#344054; --muted:#667085; --line:#e1e5ec; --bg:#edf0f4; --card:#fff; --soft:#f5f7fa;
+  --blue:#007BFF; --blue-d:#0062cc; --blue-l:#e8f2ff;
+  --ok:#12a150; --ok-l:#e6f7ee; --warn:#b54708; --warn-l:#fef0db; --bad:#d92d20; --bad-l:#fdecea;
+  --pel:#c58a00; --skb:#c8372d; --nan:#475467;
+  --r:16px;
+  --sh:0 1px 2px rgba(16,24,40,.05),0 12px 30px rgba(16,24,40,.07);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,select{font-family:inherit}
+
+/* ---------- header ---------- */
+.top{background:linear-gradient(180deg,#262626,#111);color:#fff;position:sticky;top:0;z-index:30;box-shadow:0 2px 14px rgba(0,0,0,.28)}
+.top-in{max-width:1220px;margin:0 auto;padding:11px 18px;padding-top:max(11px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand>div:last-child{min-width:0}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#2b95ff,#0062cc);display:grid;place-items:center;flex:none;box-shadow:0 4px 12px rgba(0,123,255,.45)}
+.logo svg{width:22px;height:22px}
+.brand h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand p{margin:2px 0 0;font-size:12px;color:#a9afb8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:inline-flex;background:#2d3036;border-radius:11px;padding:3px;flex:none}
+.seg button{border:0;background:transparent;color:#b9bec7;font-weight:600;font-size:13px;padding:7px 14px;border-radius:8px;cursor:pointer;transition:.15s}
+.seg button.on{background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(0,123,255,.4)}
+@media(max-width:480px){.brand p{display:none}.brand h1{font-size:16px}.seg button{padding:7px 11px}.logo{width:34px;height:34px}}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1220px;margin:0 auto;padding:18px;display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:940px){.wrap{grid-template-columns:1fr;padding:12px}}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px}
+.panel{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;scrollbar-width:thin}
+@media(max-width:940px){.panel{position:static;max-height:none;overflow:visible}}
+.h2{margin:0 0 14px;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.divider{height:1px;background:var(--line);margin:18px -18px}
+
+/* ---------- inputs ---------- */
+.dims{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:6px}
+.field label span{color:var(--muted);font-weight:500}
+.num{position:relative}
+.num input{width:100%;font:inherit;font-size:20px;font-weight:700;color:var(--ink);padding:13px 34px 13px 12px;border:1.5px solid #d3d8e0;border-radius:12px;background:#fbfcfd;outline:none;transition:.15s;min-width:0}
+.num input:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px rgba(0,123,255,.14)}
+.num em{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;font-weight:600;color:var(--muted);pointer-events:none}
+.row{margin-top:16px}
+.lab{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:7px}
+.help{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.45}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;user-select:none}
+.sw b{font-size:14px;font-weight:600;display:block}
+.sw small{font-size:12px;color:var(--muted)}
+.sw input{display:none}
+.sw .tg{width:44px;height:26px;border-radius:99px;background:#cdd3dc;position:relative;flex:none;transition:.2s}
+.sw .tg::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
+.sw input:checked+.tg{background:var(--blue)}
+.sw input:checked+.tg::after{left:21px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1.5px solid #d3d8e0;background:#fff;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.chip small{color:var(--muted);font-weight:600}
+.chip.on{background:var(--blue-l);border-color:var(--blue);color:#004fa8}
+.chip.off{opacity:.55;cursor:not-allowed;border-style:dashed}
+.chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.chip.sm{padding:4px 10px;font-size:12px}
+.btn{border:0;border-radius:11px;padding:11px 14px;font-weight:700;font-size:14px;cursor:pointer;transition:.15s}
+.btn.ghost{background:#f1f3f7;color:var(--ink2)}
+.btn.ghost:hover{background:#e6e9ef}
+.btn.pri{background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(0,123,255,.3)}
+.btn.pri:hover{background:var(--blue-d)}
+.actions{display:grid;grid-template-columns:auto 1fr 1fr;gap:10px;margin-top:18px}
+
+/* ---------- empty ---------- */
+.empty{text-align:center;padding:52px 20px;color:var(--muted)}
+.empty .ic{width:68px;height:68px;border-radius:20px;background:var(--blue-l);display:grid;place-items:center;margin:0 auto 14px}
+.empty h3{margin:0 0 6px;color:var(--ink);font-size:18px}
+.empty p{margin:0;font-size:14px;line-height:1.55}
+
+/* ---------- summary strip ---------- */
+.strip{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 16px;background:#14171c;color:#fff;border-radius:14px;margin-bottom:14px;font-size:13px}
+.strip b{font-weight:700}
+.strip span{color:#aab1bc}
+.strip .grow{flex:1}
+.strip .cnt{background:var(--blue);padding:4px 10px;border-radius:99px;font-weight:700;font-size:12px}
+
+/* ---------- best per brand ---------- */
+.brands{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px}
+.bb{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:var(--sh);border:1.5px solid transparent;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:.15s}
+.bb:hover{border-color:#bcd9ff}
+.bb.on{border-color:var(--blue);background:#f7fbff}
+.bb .bn{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bb .bn i{width:8px;height:8px;border-radius:50%}
+.bb h4{margin:6px 0 2px;font-size:17px;font-weight:800;letter-spacing:-.01em}
+.bb p{margin:0;font-size:12px;color:var(--muted);font-weight:500}
+.bb .bf{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;font-weight:700;color:var(--ink2)}
+.bb.none{cursor:default;opacity:.7}
+.bb.none:hover{border-color:transparent}
+
+/* ---------- hero ---------- */
+.hero{border-top:5px solid var(--blue);padding:20px}
+.hero-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--ok-l);color:#0b7a3b;font-weight:800;font-size:11px;letter-spacing:.08em;padding:5px 10px;border-radius:99px}
+.badge.bad{background:var(--bad-l);color:#b42318}
+.badge.warn{background:var(--warn-l);color:var(--warn)}
+.badge.neutral{background:#eef1f5;color:#475467}
+.badge.brand{background:#14171c;color:#fff}
+.badge.brand i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.hero h3{margin:10px 0 2px;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.sub{color:var(--muted);font-size:14px;font-weight:500}
+.gauge{display:flex;align-items:center;gap:12px}
+.gauge svg{width:84px;height:84px;flex:none}
+.gauge .gt{font-size:12px;color:var(--muted);font-weight:600;line-height:1.35}
+.gauge .gt b{display:block;color:var(--ink);font-size:13px}
+.hero-body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;margin-top:18px}
+@media(max-width:780px){.hero-body{grid-template-columns:1fr}.hero h3{font-size:25px}}
+.vw{background:linear-gradient(180deg,#f8fafc,#f1f4f8);border:1px solid var(--line);border-radius:14px;padding:10px}
+.vw .vt{font-size:10.5px;font-weight:800;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;margin:2px 4px 4px}
+.vw svg{display:block;width:100%;height:auto}
+.vw2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;font-weight:600;color:var(--ink2);margin:10px 4px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{text-align:left;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:0 6px 8px}
+table.t td{padding:10px 6px;border-top:1px solid var(--line);font-weight:600;white-space:nowrap}
+table.t td:first-child{color:var(--ink2);white-space:normal}
+table.t td.sp{color:var(--ok)}
+table.t td.sh{color:var(--bad)}
+.meta{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+.meta div{background:var(--soft);border-radius:12px;padding:10px 12px;min-width:0}
+.meta small{display:block;font-size:10.5px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.meta b{font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.tip{margin-top:14px;padding:11px 13px;border-radius:12px;font-size:12.5px;line-height:1.5;font-weight:500}
+.tip.warn{background:var(--warn-l);color:#7a3406}
+.tip.info{background:var(--blue-l);color:#0b3f78}
+
+/* ---------- list ---------- */
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:26px 2px 12px;flex-wrap:wrap}
+.sec-h h3{margin:0;font-size:15px;font-weight:800}
+.sec-h span{font-size:13px;color:var(--muted);font-weight:600}
+.sorts{display:flex;gap:6px;flex-wrap:wrap}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.rc{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:14px 16px;border:1.5px solid transparent;cursor:pointer;transition:.15s;text-align:left;font:inherit;color:inherit;width:100%}
+.rc:hover{border-color:#bcd9ff;transform:translateY(-1px)}
+.rc.miss{border-color:#f4d3cf;cursor:default}
+.rc.miss:hover{transform:none;border-color:#f4d3cf}
+.rc-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.rc .rk{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.06em;display:flex;align-items:center;gap:6px}
+.rc .rk i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.rc h4{margin:2px 0 0;font-size:17px;font-weight:800;letter-spacing:-.01em}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#eef1f5;color:#475467;white-space:nowrap}
+.rc .dm{margin:10px 0 8px;font-size:14px;font-weight:600}
+.rc .dm small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:1px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:700;padding:4px 9px;border-radius:8px;background:var(--ok-l);color:#0b7a3b}
+.pill.bad{background:var(--bad-l);color:#b42318}
+.pill.zero{background:#eef1f5;color:#667085}
+.bar{height:7px;border-radius:99px;background:#e7ebf1;overflow:hidden;margin-top:11px}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2b95ff,#007BFF)}
+.bar-l{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:600;margin-top:6px}
+.more{display:block;width:100%;margin-top:12px}
+.note{margin:22px 4px 8px;font-size:12px;color:var(--muted);line-height:1.6}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.print-only{display:none}
+.nojs{margin:12px;padding:14px;border-radius:12px;background:var(--warn-l);color:#7a3406;font-size:14px;font-weight:600;line-height:1.5}
+.jump{display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+@media(max-width:940px){.jump.show{display:block}}
+
+@media print{
+  body{background:#fff}
+  .top,.panel,.sorts,.more,.brands,.toast,.jump,.nojs,.hide-print{display:none!important}
+  .wrap{display:block;padding:0}
+  .card,.rc,.bb{box-shadow:none;border:1px solid #d0d5dd}
+  .print-only{display:block;margin-bottom:12px}
+  .print-only h1{margin:0 0 4px;font-size:20px}
+  .print-only p{margin:0;font-size:12px;color:#444}
+  .list{grid-template-columns:repeat(2,1fr)}
+  .rc{break-inside:avoid}
+  .hero,.vw{break-inside:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></svg>
+      </div>
+      <div>
+        <h1>Case Size Finder</h1>
+        <p id="subtitle">Interior-size match across hard-case catalogs</p>
+      </div>
+    </div>
+    <div class="seg" id="unitSeg" role="group" aria-label="Units">
+      <button data-u="mm" class="on">mm</button>
+      <button data-u="cm">cm</button>
+      <button data-u="in">in</button>
+    </div>
+  </div>
+</header>
+
+<div class="nojs" id="nojs">This is only a preview, so the finder can't run. Open this file in a web browser such as Chrome or Safari.</div>
+
+<main class="wrap">
+  <section class="card panel hide-print">
+    <h2 class="h2">Your item</h2>
+    <div class="dims">
+      <div class="field"><label for="inL">Length <span>L</span></label><div class="num"><input id="inL" inputmode="decimal" autocomplete="off" placeholder="0"><em class="u">mm</em></div></div>
+      <div class="field"><label for="inD">Depth <span>D</span></label><div class="num"><input id="inD" inputmode="decimal" autocomplete="off" placeholder="0"><em class="u">mm</em></div></div>
+      <div class="field"><label for="inH">Height <span>H</span></label><div class="num"><input id="inH" inputmode="decimal" autocomplete="off" placeholder="0"><em class="u">mm</em></div></div>
+    </div>
+
+    <div class="row">
+      <label class="lab" for="inC">Foam / padding per side</label>
+      <div class="num"><input id="inC" inputmode="decimal" autocomplete="off" placeholder="0"><em class="u">mm</em></div>
+      <div class="chips" id="padQuick" style="margin-top:8px"></div>
+      <div class="help">Foam thickness added on every side of your item before matching.</div>
+    </div>
+
+    <div class="row">
+      <label class="sw"><span><b>Allow any direction</b><small>Item may be turned to fit</small></span><input type="checkbox" id="rot" checked><span class="tg"></span></label>
+    </div>
+
+    <div class="divider"></div>
+    <h2 class="h2">Catalog</h2>
+    <div class="chips" id="brandChips"></div>
+    <div class="row" style="margin-top:12px">
+      <div class="chips" id="series"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="reset" title="Clear all sizes">Clear</button>
+      <button class="btn ghost" id="copy">Copy</button>
+      <button class="btn pri" id="print">Print report</button>
+    </div>
+  </section>
+
+  <section id="results"></section>
+</main>
+
+<button class="btn pri jump" id="jump"></button>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   CATALOG DATA  — sizes in INCHES, weight in kg
+   Row = [model, intL, intW, intH, extL, extW, extH, kg|null, note, lidDepth?, baseDepth?]
+   Pelican: Pelican Case Catalog pp. 35-38 (weights in kg as printed)
+   SKB: r-Series and i-Series size charts (weights printed in lbs, converted to kg)
+   To add Nanuk later: add('Nanuk', 'key', 'Series name', [ ...rows ]);
+   ===================================================================== */
+const IN = 25.4;
+const BRANDS = {
+  Pelican:{color:'#c58a00'},
+  SKB:{color:'#c8372d'},
+  Nanuk:{color:'#475467', soon:true}
+};
+const SERIES = {
+  A:{n:'Air',b:'Pelican'}, P:{n:'Protector',b:'Pelican'}, S:{n:'Storm',b:'Pelican'}, M:{n:'Micro',b:'Pelican'},
+  D:{n:'Digital Protection',b:'Pelican'}, U:{n:'Personal Utility',b:'Pelican'}, X:{n:'MC / SWC',b:'Pelican'},
+  SR:{n:'r-Series',b:'SKB'}, SI:{n:'i-Series',b:'SKB'}
+};
+const RAW = [];
+function add(brand, s, grp, rows){ rows.forEach(r => RAW.push({brand, s, grp, r})); }
+
+add('Pelican','A','Air',[
+ ['1465 Air',18.62,9.99,10.93,20.83,12.62,12.75,3.230,''],
+ ['1465 EMS',18.62,9.99,10.93,20.83,12.62,12.75,3.230,'EMS'],
+ ['1485 Air',17.75,10.18,6.15,19.17,12.80,6.89,2.073,''],
+ ['1506 Air',18.70,9.40,7.80,20.12,12.02,8.56,2.426,''],
+ ['1507 Air',15.15,11.38,8.52,16.87,14.10,9.27,2.377,''],
+ ['1525 Air',20.50,11.30,6.75,21.96,13.97,7.49,2.717,''],
+ ['1535 Air',20.39,11.20,7.20,21.96,13.97,8.98,3.942,''],
+ ['1555 Air',23.00,12.75,7.50,24.76,15.46,8.24,3.343,''],
+ ['1556 Air',21.63,10.76,8.97,23.43,13.52,10.57,4.422,''],
+ ['1557 Air',17.33,13.00,9.75,19.18,15.79,10.50,2.994,''],
+ ['1605 Air',26.00,14.00,8.38,28.87,16.77,9.12,4.209,''],
+ ['1606 Air',24.54,12.30,10.22,27.42,15.13,11.83,5.6,''],
+ ['1607 Air',21.05,15.81,11.63,24.13,18.80,13.25,5.987,''],
+ ['1615 Air',29.59,15.50,9.38,32.58,18.40,11.02,6.378,''],
+ ['1626 Air',28.14,14.10,11.72,31.12,17.05,13.33,6.645,''],
+ ['1637 Air',23.43,17.55,13.25,26.61,20.65,14.87,6.895,''],
+ ['1646 Air',32.06,15.87,13.42,35.29,19.00,15.08,9.298,''],
+ ['1745 Air',44.01,16.77,7.94,46.69,19.36,8.73,7.829,''],
+ ['1755 Air',55.00,14.00,8.00,57.82,17.30,8.86,null,'']
+]);
+add('Pelican','U','Personal Utility',[
+ ['GO 40',7.00,3.50,1.60,9.45,5.06,2.05,null,''],
+ ['RUCK 20',7.07,3.39,1.95,8.96,4.83,2.88,null,''],
+ ['RUCK 40',7.63,4.70,1.90,9.84,6.12,2.89,null,''],
+ ['RUCK 60',8.90,5.37,2.96,11.14,6.86,3.88,null,'']
+]);
+add('Pelican','X','MC / SWC',[
+ ['0915 / 0945 / 0955 / 0965',4.79,2.25,0.55,5.55,3.27,0.85,null,''],
+ ['G5 RF',0.43,2.56,4.10,0.80,3.00,5.00,null,'As printed in catalog']
+]);
+add('Pelican','M','Micro',[
+ ['1010',4.37,2.87,1.68,5.88,4.06,2.12,null,''],
+ ['1015',5.14,2.64,1.37,6.68,3.88,1.86,null,''],
+ ['1020',5.31,3.56,1.68,6.82,4.75,2.12,null,''],
+ ['1030',6.37,2.62,2.06,7.50,3.87,2.43,null,''],
+ ['M40',6.00,3.80,2.10,6.80,5.00,2.60,null,''],
+ ['M50',7.30,4.30,2.40,8.10,5.50,2.90,null,''],
+ ['M60',8.50,4.30,2.70,9.30,6.00,3.19,null,'']
+]);
+add('Pelican','P','Protector Small',[
+ ['1120',7.29,4.78,3.33,8.41,6.76,3.87,0.608,''],
+ ['1150',8.29,5.79,3.75,9.44,7.80,4.29,0.730,''],
+ ['1170',10.54,6.04,3.16,11.64,8.34,3.78,0.889,''],
+ ['1200',9.25,7.12,4.12,10.62,9.68,4.87,1.202,''],
+ ['1300',9.17,7.00,6.12,10.62,9.68,6.87,1.402,''],
+ ['1400',11.81,8.87,5.18,13.37,11.62,6.00,1.801,'']
+]);
+add('Pelican','P','Protector Medium',[
+ ['1450',14.66,10.24,6.12,16.54,13.03,6.84,2.499,''],
+ ['1460',18.54,9.92,10.92,20.85,12.73,12.75,3.969,''],
+ ['1500',16.75,11.18,6.12,18.50,14.06,6.93,3.234,''],
+ ['1500 EMS',16.75,11.18,6.12,18.50,14.06,6.93,null,'EMS'],
+ ['1510',19.75,11.00,7.60,22.00,13.81,9.00,5.439,''],
+ ['1520',18.06,12.89,6.72,19.78,15.77,7.41,3.760,''],
+ ['1550',18.43,14.00,7.62,20.62,16.87,8.12,4.799,''],
+ ['1550 EMS',18.43,14.00,7.62,20.62,16.87,8.12,null,'EMS']
+]);
+add('Pelican','P','Protector Large',[
+ ['1560',19.92,14.98,9.00,22.07,17.72,10.42,7.711,''],
+ ['1600',21.51,16.54,7.99,24.39,19.36,8.79,5.897,''],
+ ['1600 EMS',21.51,16.54,7.99,24.39,19.36,8.79,null,'EMS'],
+ ['1610',21.78,16.69,10.62,24.83,19.69,11.88,8.845,''],
+ ['1620',21.48,16.42,12.54,24.76,19.57,13.90,9.6,''],
+ ['1630',27.70,20.98,15.50,31.28,24.21,17.48,14.061,''],
+ ['1640',23.70,24.00,13.90,27.20,27.50,16.30,15.422,''],
+ ['1650',28.57,17.52,10.62,31.59,20.47,12.45,10.900,''],
+ ['1660',28.20,19.66,17.63,31.59,22.99,19.48,15.495,''],
+ ['1670',28.10,16.49,9.19,31.04,19.39,11.17,10.433,''],
+ ['1690',30.13,25.13,15.36,33.43,28.40,17.65,15.422,''],
+ ['1730',34.00,24.00,12.50,37.50,27.13,14.37,13.608,''],
+ ['1780',41.12,21.54,14.88,44.90,25.32,16.50,17.418,''],
+ ['0340',18.00,18.00,18.00,20.50,20.50,19.25,10.886,'Cube'],
+ ['0350',20.00,20.00,20.00,22.50,22.43,21.25,11.789,'Cube'],
+ ['0370',24.00,24.00,24.00,26.50,26.50,25.25,14.501,'Cube'],
+ ['0450',20.56,10.97,12.65,23.95,14.75,17.95,18.8,'Drawer case - interior varies by drawer layout'],
+ ['0500',34.95,18.45,25.25,39.95,23.45,28.65,22.680,'Rack mount'],
+ ['0550',47.57,24.07,17.68,51.05,27.54,22.79,35.925,'Rack mount']
+]);
+add('Pelican','P','Protector Long',[
+ ['1700',35.76,13.73,5.35,38.47,16.42,6.14,6.8,''],
+ ['1720',41.80,13.58,5.33,44.48,16.07,6.25,8.30,''],
+ ['1740',40.98,12.92,12.13,44.16,16.09,14.00,9.979,''],
+ ['1750',50.38,13.33,5.33,53.60,16.05,6.13,9.5,''],
+ ['1770',54.58,15.58,8.63,57.42,18.48,11.23,13.154,'']
+]);
+add('Pelican','D','Digital Protection',[
+ ['1075',11.11,7.92,1.63,12.38,9.75,2.13,null,''],
+ ['P1075',11.11,7.92,1.63,12.38,9.75,2.13,null,''],
+ ['1085',14.29,10.37,1.97,15.64,12.41,2.50,null,''],
+ ['1095',15.78,11.16,2.06,17.18,13.24,2.60,null,''],
+ ['1095CC',15.78,11.16,2.06,17.18,13.24,2.60,null,''],
+ ['1470',15.70,10.70,3.87,16.88,13.23,4.47,1.941,''],
+ ['1490',17.75,11.37,4.12,19.87,13.93,4.68,2.481,''],
+ ['1490CC1',17.75,11.37,4.12,19.87,13.93,4.68,null,''],
+ ['1495',18.87,13.12,3.81,21.62,17.25,4.87,3.279,''],
+ ['1495CC1',18.87,13.12,3.81,21.62,17.25,4.87,null,''],
+ ['1430',13.56,5.76,11.70,16.40,8.71,13.15,null,''],
+ ['1440',17.10,7.50,16.00,19.70,12.00,18.00,null,'']
+]);
+add('Pelican','S','Storm iM',[
+ ['iM2050',9.50,7.50,4.25,11.80,9.80,4.70,1.225,''],
+ ['iM2075',9.50,7.50,7.25,11.80,9.80,7.70,1.497,''],
+ ['iM2100',13.00,9.20,6.00,14.20,11.40,6.50,1.905,''],
+ ['iM2200',15.00,10.50,6.00,16.20,12.70,6.60,2.223,''],
+ ['iM2275',14.12,13.19,9.90,15.25,15.50,10.22,3.629,''],
+ ['iM2300',17.00,11.70,6.20,18.20,13.90,6.70,2.676,''],
+ ['iM2306',17.00,6.30,6.20,18.20,8.40,6.70,1.950,''],
+ ['iM2370',18.20,12.10,5.20,20.00,14.70,5.80,2.585,''],
+ ['iM2400',18.00,13.00,6.70,19.20,15.20,7.30,2.948,''],
+ ['iM2435',17.50,6.50,15.50,18.63,9.25,16.50,4.536,''],
+ ['iM2450',18.00,13.00,8.40,19.20,15.20,9.00,3.357,''],
+ ['iM2500',20.50,11.50,7.20,21.70,14.10,8.90,5.035,''],
+ ['iM2600',20.00,14.00,7.70,21.20,16.00,8.30,3.856,''],
+ ['iM2620',20.00,14.00,10.00,21.20,16.00,10.60,5.670,''],
+ ['iM2700',22.00,17.00,8.00,24.60,19.70,8.60,5.035,''],
+ ['iM2720',22.00,17.00,10.00,24.60,19.70,11.70,7.620,''],
+ ['iM2750',22.00,17.00,12.70,24.60,19.70,14.40,8.391,''],
+ ['iM2875',22.50,21.10,11.40,24.90,23.70,13.10,9.117,''],
+ ['iM2950',29.00,18.00,10.50,31.30,20.40,12.20,9.435,''],
+ ['iM2975',29.00,18.00,13.80,31.30,20.40,15.50,10.342,''],
+ ['iM3075',29.80,20.80,17.80,33.30,24.40,19.30,14.288,''],
+ ['iM3100',36.50,14.00,6.00,39.80,16.50,6.70,6.895,''],
+ ['iM3200',44.00,14.00,6.00,47.20,16.50,6.70,8.029,''],
+ ['iM3220',44.00,14.00,8.50,47.20,16.50,9.20,9.253,''],
+ ['iM3300',50.50,14.00,6.00,53.80,16.50,6.70,8.664,''],
+ ['iM3410',54.50,10.00,6.00,57.74,12.71,6.67,8.165,'']
+]);
+
+
+add('SKB','SR','r-Series',[
+ ['3R1209-26',12.0,9.0,26.75,14.6,13.3,29.0,7.702,'',2.75,24.0],
+ ['3R1815-13',19.13,15.63,12.75,22.25,18.75,14.75,8.323,'',2.25,10.25],
+ ['3R1919-14',19.0,19.0,14.57,22.81,22.81,17.0,8.89,'',3.19,11.38],
+ ['3R2016-17',20.5,16.46,17.73,23.5,19.5,21.26,11.793,'',2.63,15.0],
+ ['3R2216-15',22.19,16.25,15.13,25.25,19.25,16.87,8.029,'',3.13,12.0],
+ ['3R2217-10',22.0,17.0,10.5,25.5,20.5,12.0,9.28,'',3.13,7.37],
+ ['3R2222-12',22.0,22.0,12.13,25.45,25.45,13.61,11.685,'',3.13,9.0],
+ ['3R2222-20',22.0,22.0,20.07,25.5,25.5,23.0,12.769,'',3.57,16.5],
+ ['3R2423-17',24.0,23.0,17.23,27.75,26.58,18.74,13.975,'',3.75,13.48],
+ ['3R2424-24',24.38,24.31,23.86,28.19,28.25,26.57,15.957,'',3.32,20.42],
+ ['3R2523-26',25.75,23.25,26.5,28.75,26.25,29.5,21.75,'',3.0,23.5],
+ ['3R2614-20',26.75,14.5,19.75,29.67,17.4,21.38,12.215,'',3.25,16.5],
+ ['3R2621-10',26.32,21.25,10.03,29.25,24.25,14.38,14.969,'',1.81,8.0],
+ ['3R2624-11',26.08,24.08,11.1,29.25,27.25,16.26,14.678,'',3.0,8.0],
+ ['3R2624-13',26.08,24.08,13.1,29.25,27.25,18.26,14.039,'',5.0,8.0],
+ ['3R2624-15',26.08,24.08,15.1,29.25,27.25,20.26,15.086,'',3.0,12.0],
+ ['3R2624-17',26.08,24.08,17.1,29.25,27.25,22.26,14.696,'',5.0,12.0],
+ ['3R2624-20',26.08,24.08,20.1,29.25,27.25,25.16,15.885,'',12.0,8.0],
+ ['3R2624-24',26.08,24.08,24.1,29.25,27.25,29.16,17.976,'',12.0,12.0],
+ ['3R2727-13',27.25,27.25,13.0,30.25,30.25,16.0,17.196,'',3.0,10.0],
+ ['3R2727-18',27.0,27.0,18.0,31.0,30.75,20.53,17.268,'',3.63,14.37],
+ ['3R2727-27',27.0,27.0,27.0,31.0,30.75,29.53,21.069,'',3.63,23.37],
+ ['3R2817-10',29.0,17.75,10.75,31.7,21.24,12.14,10.174,'',2.12,8.63],
+ ['3R3018-13',30.06,18.14,13.1,31.25,21.25,16.24,13.272,'',5.0,8.0],
+ ['3R3018-17',30.06,18.14,17.1,31.25,21.25,20.24,13.671,'',9.0,8.0],
+ ['3R3018-20',30.06,18.14,20.1,31.25,21.25,23.24,14.805,'',5.0,15.0],
+ ['3R3018-24',30.06,18.14,24.1,31.25,21.25,27.24,15.336,'',9.0,15.0],
+ ['3R3025-15',30.24,25.24,15.25,33.66,28.75,16.75,18.026,'',3.88,11.37],
+ ['3R3214-15',32.0,14.5,16.3,35.23,17.6,17.87,14.021,'',3.64,12.66],
+ ['3R3221-7',31.88,21.0,7.13,35.0,24.0,9.0,11.53,'',2.25,4.88],
+ ['3R3426-19',34.25,26.25,19.0,38.0,29.5,23.26,24.712,'',2.75,16.25],
+ ['3R3517-14',35.5,17.0,14.5,37.5,20.25,15.9,12.614,'',3.0,11.5],
+ ['3R3620-24',36.25,20.63,24.02,39.31,23.63,27.13,23.355,'',3.88,20.0],
+ ['3R3633-9',36.0,33.0,9.0,39.0,36.0,12.2,24.04,'',3.0,6.0],
+ ['3R3722-20',37.5,22.25,20.0,40.5,25.25,23.25,20.865,'',2.62,17.38],
+ ['3R3821-7',38.5,21.25,7.05,42.3,24.3,10.0,18.375,'',2.15,4.9],
+ ['3R3834-23',38.87,34.75,22.97,42.0,37.75,26.63,31.783,'',4.81,18.06],
+ ['3R4024-18',40.25,24.25,18.0,44.19,28.0,20.5,23.537,'',3.5,14.5],
+ ['3R4024-24',40.06,24.13,24.26,43.75,27.88,26.38,29.352,'',3.76,20.5],
+ ['3R4035-5',39.7,35.6,5.25,43.0,38.38,6.75,15.808,'',2.3,2.95],
+ ['3R4222-14',41.75,22.0,14.86,45.25,25.0,16.4,22.643,'',7.88,6.98],
+ ['3R4222-14W',41.75,22.0,14.86,45.25,25.0,16.4,22.643,'',7.88,6.98],
+ ['3R4222-15',42.0,22.0,14.93,45.13,25.14,18.2,24.576,'',3.45,11.48],
+ ['3R4222-15W',42.0,22.0,14.93,45.13,25.14,18.2,24.576,'',3.45,11.48],
+ ['3R4222-24',42.0,22.0,24.0,45.13,25.14,27.2,27.143,'',3.4,20.6],
+ ['3R4222-24W',42.0,22.0,23.93,45.0,25.25,27.13,27.338,'',3.38,20.33],
+ ['3R4238-20',42.25,38.25,20.25,45.25,41.25,23.2,35.026,'',3.0,17.25],
+ ['3R4416-13W',44.07,16.51,13.41,47.24,19.69,15.75,15.939,'',3.79,9.52],
+ ['3R4416-24',44.38,16.63,24.04,47.63,19.75,27.25,17.577,'',3.88,20.06],
+ ['3R4417-8',44.0,17.0,8.0,46.0,21.0,9.625,11.526,'',3.0,5.0],
+ ['3R4436-24',44.38,36.25,24.05,47.38,39.25,27.0,33.23,'',3.88,20.0],
+ ['3R4436-36',44.38,36.19,35.97,47.5,39.38,39.0,null,'Weight TBA in catalog',3.88,32.0],
+ ['3R4530-24',45.0,30.0,24.0,49.0,34.0,26.25,29.515,'',4.0,20.0],
+ ['3R4714-10',48.13,14.88,10.47,50.88,17.5,12.13,13.227,'',5.12,5.25],
+ ['3R4714-10W',48.13,14.88,10.47,50.88,17.5,12.13,13.227,'',5.12,5.25],
+ ['3R4824-18',48.0,24.0,18.0,51.0,27.0,21.2,27.982,'',3.0,15.0],
+ ['3R4909-5',49.0,9.0,5.75,51.0,12.5,7.0,8.922,'',2.375,3.375],
+ ['3R5020-14',50.5,20.31,13.88,53.5,23.19,17.0,25.038,'',2.69,11.0],
+ ['3R5030-24',49.38,30.0,24.0,53.26,34.0,26.25,32.6,'',5.0,20.0],
+ ['3R5040-24',50.08,40.08,24.0,53.25,43.25,27.6,40.823,'',12.0,12.0],
+ ['3R5123-21',51.5,23.5,21.5,55.0,27.0,24.0,31.139,'',10.75,10.75],
+ ['3R5212-7',52.0,12.0,8.0,54.0,15.5,9.125,10.056,'',3.0,5.0],
+ ['3R5530-20',55.25,30.25,20.0,58.25,33.25,23.25,35.045,'',3.0,17.0],
+ ['3R6029-31',60.0,29.0,31.3,63.0,32.0,34.8,44.779,'',22.3,9.0],
+ ['3R6029-40',60.75,29.25,40.0,63.75,32.25,43.75,50.199,'',31.0,9.0],
+ ['3R6218-10',63.125,18.5,10.0,66.63,22.5,13.0,17.454,'',3.0,7.0],
+ ['3R6223-10',63.25,23.63,10.0,67.5,27.37,12.75,22.358,'',3.0,7.0],
+ ['3R6416-8',65.13,16.75,8.08,67.92,20.38,11.13,17.813,'',2.06,5.95],
+ ['3R6820-20',68.0,20.0,20.5,72.0,24.0,24.0,33.167,'',3.5,17.0],
+ ['3R7408-8',74.0,8.0,8.0,77.3,11.0,9.4,14.021,'',2.5,5.5],
+ ['3R7532-27',75.0,32.5,27.55,78.05,35.45,31.03,49.646,'',19.3,8.25],
+ ['3R7626-20',76.0,26.0,20.11,79.22,29.22,23.61,41.449,'',5.01,15.0],
+ ['3R8608-8',86.0,8.0,8.0,89.0,11.0,9.4,15.744,'',1.9,6.1]
+]);
+add('SKB','SI','i-Series',[
+ ['3i-0702-1',7.76,2.15,1.3,8.63,3.14,1.56,0.15,'',0.65,0.65],
+ ['3i-0705-3',7.5,5.0,3.25,8.36,6.7,3.83,0.513,'',0.5,2.75],
+ ['3i-0806-3',8.5,6.0,3.75,9.41,7.82,4.35,0.739,'',0.5,3.25],
+ ['3i-0907-4',9.5,7.38,4.13,10.74,9.7,4.78,1.166,'',1.19,2.94],
+ ['3i-0907-6',9.38,7.38,6.13,10.68,9.69,6.82,1.306,'',1.19,4.94],
+ ['3i-1006-3',10.75,6.13,3.25,11.72,8.0,3.86,0.889,'',0.5,2.75],
+ ['3i-1208-3',12.0,8.0,3.25,12.86,9.7,3.8,0.962,'',0.5,2.75],
+ ['3i-1209-4',12.0,9.0,4.5,13.18,11.12,5.21,1.361,'',1.5,3.0],
+ ['3i-1309-6',13.5,9.5,6.5,14.73,11.94,7.31,2.155,'',1.5,5.0],
+ ['3i-1510-4',15.0,10.5,4.5,16.25,13.0,5.3,2.1,'',1.6,3.7],
+ ['3i-1510-6',15.0,10.5,6.0,16.24,12.94,6.78,2.354,'',1.7,4.3],
+ ['3i-1510-9',15.0,10.5,9.0,16.25,13.0,9.8,2.753,'',1.75,7.25],
+ ['3i-1515-6',15.0,15.0,6.5,17.5,17.61,7.31,3.252,'',2.0,4.5],
+ ['3i-1610-5',16.0,10.0,5.5,17.24,12.49,6.31,2.372,'',2.0,3.5],
+ ['3i-1610-10',16.0,10.0,10.0,17.38,12.54,11.68,3.293,'',2.71,8.97],
+ ['3i-1706-6',17.0,6.5,6.5,18.2,8.98,7.3,2.168,'',2.0,4.5],
+ ['3i-1711-6',17.0,11.5,6.16,18.32,13.96,6.95,2.681,'',1.84,4.32],
+ ['3i-1717-10',17.0,17.0,10.0,19.5,19.7,10.9,4.749,'',2.0,8.0],
+ ['3i-1717-16',17.0,17.0,16.0,19.46,19.62,16.86,6.291,'',2.0,14.0],
+ ['3i-1813-5',18.5,13.0,4.79,19.71,15.48,5.58,2.631,'',1.53,3.26],
+ ['3i-1813-7',18.52,13.02,7.06,19.69,15.19,7.71,3.497,'',1.52,5.54],
+ ['3i-1914-8',19.02,14.52,8.02,21.24,16.77,9.83,5.983,'',2.02,6.0],
+ ['3i-1914N-8',19.0,14.5,8.0,20.25,16.93,8.78,3.706,'',2.0,6.0],
+ ['3i-2011-7',20.53,11.53,7.51,21.89,13.96,9.0,5.08,'',2.09,5.42],
+ ['3i-2011-8',20.53,11.53,8.24,21.93,13.98,9.0,3.615,'',2.0,6.24],
+ ['3i-2011-10',20.0,11.5,10.56,22.0,14.0,12.0,5.783,'',2.06,8.5],
+ ['3i-2015-7',20.53,15.53,7.56,22.22,17.98,8.32,4.205,'',2.0,5.56],
+ ['3i-2015-10',20.53,15.53,10.06,22.93,17.98,11.55,6.473,'',2.06,8.0],
+ ['3i-2015-14',20.5,15.5,14.0,23.07,18.04,15.55,7.62,'',2.0,12.0],
+ ['3i-2213-12',22.0,13.0,12.0,24.44,15.52,13.65,7.403,'',2.0,10.0],
+ ['3i-2215-8',22.0,15.5,8.0,24.58,18.0,9.65,7.267,'',2.0,6.0],
+ ['3i-2217-8',22.0,17.0,8.0,24.32,19.5,8.88,5.044,'',2.0,6.0],
+ ['3i-2217-10',22.0,17.0,10.62,24.52,19.5,12.22,7.933,'',2.0,8.62],
+ ['3i-2217-12',22.0,17.0,12.75,24.52,19.5,14.38,8.423,'',2.0,10.75],
+ ['3i-2222-12',22.52,22.52,12.5,24.81,24.98,14.15,9.888,'',2.0,10.47],
+ ['3i-2313-8',23.0,13.09,8.0,24.32,15.56,8.84,4.99,'',2.0,6.0],
+ ['3i-2317-14',23.0,17.0,14.0,25.58,19.47,15.68,9.435,'',2.0,11.5],
+ ['3i-2418-16',24.0,18.0,16.0,26.58,20.56,17.65,10.07,'Catalog prints exterior width as 2056; read as 20.56 in',2.0,14.0],
+ ['3i-2421-7',24.12,21.0,7.0,26.46,23.52,8.65,8.55,'',2.0,5.0],
+ ['3i-2424-10',24.0,24.0,10.0,26.5,26.56,11.65,10.7,'',2.0,8.0],
+ ['3i-2424-14',24.0,24.0,14.0,26.5,26.54,15.65,11.517,'',2.0,12.0],
+ ['3i-2513-10',25.02,13.02,10.52,27.58,15.55,12.15,null,'Weight TBA in catalog',2.02,8.5],
+ ['3i-2615-10',26.0,15.0,10.0,28.6,17.55,11.65,8.618,'',2.0,8.0],
+ ['3i-2617-12',26.08,17.5,12.0,26.6,20.0,13.65,9.476,'',2.0,10.0],
+ ['3i-2620-13',26.0,20.0,13.0,28.58,22.56,14.65,10.659,'',2.0,11.0],
+ ['3i-2828-12',28.0,28.0,12.0,30.9,30.56,12.84,11.823,'',2.0,10.0],
+ ['3i-2914-15',29.0,14.0,15.0,32.08,16.68,15.87,9.153,'',2.0,13.0],
+ ['3i-2918-10',29.0,18.0,10.85,31.52,20.53,12.5,10.038,'',2.0,8.85],
+ ['3i-2918-14',29.0,18.0,14.0,31.52,20.53,15.7,10.977,'',2.5,11.5],
+ ['3i-2922-10',29.0,22.0,10.52,31.75,24.6,12.18,12.161,'',2.02,8.5],
+ ['3i-2922-16',29.0,22.0,16.0,31.94,24.54,16.87,12.814,'',2.0,14.0],
+ ['3i-3016-10',30.0,16.0,10.0,32.4,18.5,10.85,7.974,'',2.0,8.0],
+ ['3i-3019-12',30.5,19.5,12.0,33.42,22.04,12.87,10.7,'',2.0,10.0],
+ ['3i-3021-18',30.0,21.0,18.0,32.94,23.53,18.87,13.576,'',2.0,16.0],
+ ['3i-3026-15',30.75,26.0,15.5,33.71,28.53,16.37,14.27,'',2.0,13.5],
+ ['3i-3424-12',34.5,24.5,12.75,37.44,27.04,13.62,13.581,'',2.0,10.75],
+ ['3i-3613-12',36.0,13.5,12.0,38.67,16.05,12.84,9.176,'',2.0,10.0],
+ ['3i-3614-6',36.5,14.5,6.0,39.04,16.81,6.84,6.981,'',1.5,4.5],
+ ['3i-3913-12',39.3,13.57,12.67,42.0,16.0,14.0,10.083,'',2.0,10.67],
+ ['3i-4213-12',42.5,13.5,12.15,45.5,16.03,12.97,10.342,'',2.0,10.15],
+ ['3i-4214-5',42.5,14.5,5.5,44.96,16.98,6.34,7.466,'',1.5,4.0],
+ ['3i-4217-7',42.49,17.0,7.52,45.12,19.45,8.34,9.253,'',2.05,5.47],
+ ['3i-4414-10',44.5,14.5,10.0,47.0,17.0,10.84,10.383,'',2.0,8.0],
+ ['3i-4719-8',47.0,19.0,8.0,49.66,21.5,8.87,10.9,'',2.0,6.0],
+ ['3i-4909-5',49.0,9.0,5.0,50.35,11.54,5.84,5.724,'',1.5,3.5],
+ ['3i-5014-6',50.5,14.5,6.0,53.04,16.98,6.84,8.496,'',1.5,4.5],
+ ['3i-5616-9',56.0,16.0,9.0,58.71,18.55,10.63,12.914,'',2.0,7.0],
+ ['3i-6018-8',60.0,18.0,8.0,62.71,20.62,9.63,12.968,'',2.0,6.0]
+]);
+
+const CASES = RAW.map(({brand,s,grp,r}) => ({
+  key: brand+'|'+r[0]+'|'+grp,
+  brand, series:s, group:grp, model:r[0],
+  inner:[r[1]*IN, r[2]*IN, r[3]*IN],
+  outer:[r[4]*IN, r[5]*IN, r[6]*IN],
+  kg:r[7], note:r[8],
+  lid: r[9]!=null ? r[9]*IN : null, base: r[10]!=null ? r[10]*IN : null
+}));
+
+//CORE-START
+function permsFor(rot){
+  return rot ? [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]] : [[0,1,2]];
+}
+const vol = a => a[0]*a[1]*a[2];
+
+/* need = [L,D,H] in mm (padding already included).
+   p[k] = which item axis (0=L,1=D,2=H) lies along case axis k (0=length,1=width,2=height) */
+function evaluate(cases, need, rot, sortMode){
+  const perms = permsFor(rot), fits = [], misses = [];
+  for(const c of cases){
+    const d = c.inner; let best = null;
+    for(const p of perms){
+      const nd = p.map(i => need[i]);
+      const short = nd.map((n,i) => Math.max(0, n - d[i]));
+      const ss = short[0]+short[1]+short[2];
+      const cand = {c, perm:p, nd, short, ss, spare:d.map((x,i)=>x-nd[i]), fits:ss<=1e-6,
+                    fill:vol(nd)/vol(d), waste:vol(d)-vol(nd), ext:vol(c.outer)};
+      if(!best) best = cand;
+      else if(cand.fits && !best.fits) best = cand;
+      else if(cand.fits && best.fits && cand.waste < best.waste) best = cand;
+      else if(!cand.fits && !best.fits && cand.ss < best.ss) best = cand;
+    }
+    (best.fits ? fits : misses).push(best);
+  }
+  const kgv = x => x.c.kg == null ? Infinity : x.c.kg;
+  const cmp = {
+    tight:(a,b)=>a.waste-b.waste,
+    small:(a,b)=>a.ext-b.ext,
+    light:(a,b)=>kgv(a)-kgv(b)
+  }[sortMode||'tight'];
+  fits.sort((a,b)=>cmp(a,b) || a.waste-b.waste || a.c.model.localeCompare(b.c.model));
+  misses.sort((a,b)=>a.ss-b.ss || a.c.model.localeCompare(b.c.model));
+  return {fits, misses};
+}
+//CORE-END
+
+/* ====================== UI ====================== */
+const UF = {mm:1, cm:10, in:25.4};
+const $ = id => document.getElementById(id);
+const ALL_SERIES = Object.keys(SERIES);
+const ACTIVE_BRANDS = Object.keys(BRANDS).filter(b => !BRANDS[b].soon);
+const state = {unit:'mm', L:'', D:'', H:'', C:'', rot:true, brands:ACTIVE_BRANDS.slice(), series:ALL_SERIES.slice(), sort:'tight', focus:null, showAll:false};
+const LS = 'caseFinder_v2';
+try{ const s = JSON.parse(localStorage.getItem(LS)||'null'); if(s){ Object.assign(state, s, {focus:null, showAll:false}); state.brands = state.brands.filter(b => ACTIVE_BRANDS.includes(b)); state.series = state.series.filter(k => SERIES[k]); } }catch(e){}
+function persist(){ try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){} }
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fmt(mm, u){
+  u = u || state.unit; const v = mm / UF[u];
+  return u==='mm' ? String(Math.round(v)) : u==='cm' ? v.toFixed(1) : v.toFixed(2);
+}
+const fmt3 = (a,u) => a.map(x=>fmt(x,u)).join(' × ');
+const num = v => { const n = parseFloat(String(v).replace(',','.')); return isFinite(n) && n > 0 ? n : 0; };
+function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('show'),1800); }
+const bcol = b => (BRANDS[b]||{}).color || '#475467';
+
+function syncInputs(){
+  $('inL').value = state.L; $('inD').value = state.D; $('inH').value = state.H; $('inC').value = state.C;
+  $('rot').checked = state.rot;
+  document.querySelectorAll('.u').forEach(e => e.textContent = state.unit);
+  document.querySelectorAll('#unitSeg button').forEach(b => b.classList.toggle('on', b.dataset.u === state.unit));
+  const q = {mm:[0,10,20,25,50], cm:[0,1,2,2.5,5], in:[0,0.5,1,1.5,2]}[state.unit];
+  $('padQuick').innerHTML = q.map(v => `<button class="chip sm ${num(state.C)===v||(!num(state.C)&&v===0)?'on':''}" data-v="${v}">${v===0?'None':v+' '+state.unit}</button>`).join('');
+}
+function buildChips(){
+  const bc = {}; CASES.forEach(c => bc[c.brand] = (bc[c.brand]||0)+1);
+  $('brandChips').innerHTML = Object.keys(BRANDS).map(b => BRANDS[b].soon
+    ? `<span class="chip off" title="Catalog not added yet"><i style="background:${bcol(b)}"></i>${b}<small>soon</small></span>`
+    : `<button class="chip ${state.brands.includes(b)?'on':''}" data-b="${b}"><i style="background:${bcol(b)}"></i>${b}<small>${bc[b]}</small></button>`).join('');
+  const counts = {}; CASES.forEach(c => counts[c.series] = (counts[c.series]||0)+1);
+  $('series').innerHTML = ALL_SERIES.filter(k => state.brands.includes(SERIES[k].b)).map(k =>
+    `<button class="chip sm ${state.series.includes(k)?'on':''}" data-k="${k}">${SERIES[k].n}<small>${counts[k]}</small></button>`).join('');
+  $('subtitle').textContent = (state.brands.length ? state.brands.join(' · ') : 'No catalog selected') + ' · matched on interior size';
+}
+
+/* ---------------- isometric + orthographic views ---------------- */
+const C30 = 0.8660254;
+const iso = (x,y,z) => [(x-y)*C30, (x+y)*0.5 - z];
+const P = pts => pts.map(p => p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+function pad2(n){ return n.toFixed(1); }
+
+function isoView(r, rawPerm, pad){
+  const [L,W,H] = r.c.inner, E = r.nd;
+  const corners = [[0,0,0],[L,0,0],[0,W,0],[L,W,0],[0,0,H],[L,0,H],[0,W,H],[L,W,H]].map(a=>iso(...a));
+  const xs = corners.map(p=>p[0]), ys = corners.map(p=>p[1]);
+  const minx=Math.min(...xs), maxx=Math.max(...xs), miny=Math.min(...ys), maxy=Math.max(...ys);
+  const VW=420, VH=262, mx=44, my=26;
+  const s = Math.min((VW-2*mx)/(maxx-minx), (VH-2*my)/(maxy-miny));
+  const ox = (VW-(maxx-minx)*s)/2 - minx*s, oy = (VH-(maxy-miny)*s)/2 - miny*s + 4;
+  const T = (x,y,z) => { const p = iso(x,y,z); return [p[0]*s+ox, p[1]*s+oy]; };
+  const poly = (pts, fill, stroke, sw, extra) => `<polygon points="${P(pts.map(a=>T(...a)))}" fill="${fill}" stroke="${stroke||'none'}" stroke-width="${sw||1}" stroke-linejoin="round" ${extra||''}/>`;
+  const line = (a,b,stroke,sw,dash) => { const A=T(...a),B=T(...b); return `<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" ${dash?`stroke-dasharray="${dash}"`:''}/>`; };
+  const box = (x0,y0,z0,dx,dy,dz,fT,fL,fR,stroke,sw,dash) => {
+    const x1=x0+dx,y1=y0+dy,z1=z0+dz, d = dash?`stroke-dasharray="${dash}"`:'';
+    return poly([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], fT, stroke, sw, d)
+         + poly([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]], fL, stroke, sw, d)
+         + poly([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]], fR, stroke, sw, d);
+  };
+  const ex = (L-E[0])/2, ey = (W-E[1])/2;
+  const hasPad = pad > 0.5;
+  const rd = rawPerm;
+  const ix = ex + (E[0]-rd[0])/2, iy = ey + (E[1]-rd[1])/2, iz = (E[2]-rd[2])/2;
+  let g = '';
+  /* cavity: floor + two back walls */
+  g += poly([[0,0,0],[L,0,0],[L,W,0],[0,W,0]], '#e9eef5');
+  g += poly([[0,0,0],[0,W,0],[0,W,H],[0,0,H]], '#dde4ee');
+  g += poly([[0,0,0],[L,0,0],[L,0,H],[0,0,H]], '#e4e9f1');
+  /* floor grid */
+  const gl = 5; let grid='';
+  for(let i=1;i<gl;i++){ const a=L*i/gl, b=W*i/gl; grid += line([a,0,0],[a,W,0],'#cfd7e3',.6) + line([0,b,0],[L,b,0],'#cfd7e3',.6); }
+  g += grid;
+  /* item (+ foam envelope) */
+  if(hasPad){
+    g += box(ix,iy,iz+0,rd[0],rd[1],rd[2],'#4da3ff','#2386f5','#0f62c9','#0a4f9f',1);
+    g += box(ex,ey,0,E[0],E[1],E[2],'rgba(255,170,0,.16)','rgba(255,170,0,.20)','rgba(255,170,0,.26)','#e08e00',1.2,'4 3');
+  } else {
+    g += box(ex,ey,0,E[0],E[1],E[2],'#4da3ff','#2386f5','#0f62c9','#0a4f9f',1);
+  }
+  /* case rim and edges */
+  const dk = '#1b1f27';
+  g += line([0,0,H],[L,0,H],dk,1.6) + line([0,0,H],[0,W,H],dk,1.6);
+  g += line([L,0,H],[L,W,H],dk,2) + line([0,W,H],[L,W,H],dk,2);
+  g += line([L,0,0],[L,0,H],dk,2) + line([L,W,0],[L,W,H],dk,2) + line([0,W,0],[0,W,H],dk,2);
+  g += line([L,0,0],[L,W,0],dk,2) + line([0,W,0],[L,W,0],dk,2);
+  g += line([0,0,0],[L,0,0],'#9aa4b4',1,'3 3') + line([0,0,0],[0,W,0],'#9aa4b4',1,'3 3') + line([0,0,0],[0,0,H],'#9aa4b4',1,'3 3');
+  /* dimension labels */
+  const lab = (a,b,off,text,anchor) => {
+    const A=T(...a), B=T(...b), mxp=(A[0]+B[0])/2+off[0], myp=(A[1]+B[1])/2+off[1];
+    return `<text x="${mxp.toFixed(1)}" y="${myp.toFixed(1)}" text-anchor="${anchor||'middle'}" font-size="11" font-weight="700" fill="#14171c" stroke="#fff" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">${text}</text>`;
+  };
+  g += lab([0,W,0],[L,W,0],[-12,18],'L '+fmt(L));
+  g += lab([L,0,0],[L,W,0],[12,18],'W '+fmt(W));
+  g += lab([L,0,0],[L,0,H],[12,4],'H '+fmt(H),'start');
+  return `<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Isometric fit view">${g}</svg>`;
+}
+
+function orthoView(r, rawPerm, pad, kind){
+  const d = r.c.inner, n = r.nd;
+  const a = d[0], b = kind==='top' ? d[1] : d[2];
+  const na = n[0], nb = kind==='top' ? n[1] : n[2];
+  const ra = rawPerm[0], rb = kind==='top' ? rawPerm[1] : rawPerm[2];
+  const VW=200, VH=150, mx=14, my=26;
+  const s = Math.min((VW-2*mx)/a, (VH-my-24)/b);
+  const cw=a*s, ch=b*s, x0=(VW-cw)/2, y0=my;
+  const ex = x0+(cw-na*s)/2, ey = kind==='top' ? y0+(ch-nb*s)/2 : y0+ch-nb*s;
+  const ix = x0+(cw-ra*s)/2, iy = kind==='top' ? y0+(ch-rb*s)/2 : y0+ch-nb*s+(nb-rb)*s/2;
+  const hasPad = pad > 0.5;
+  let g = `<rect x="${x0}" y="${y0}" width="${cw}" height="${ch}" rx="3" fill="#fff" stroke="#1b1f27" stroke-width="1.8"/>`;
+  if(hasPad){
+    g += `<rect x="${ex}" y="${ey}" width="${na*s}" height="${nb*s}" rx="2" fill="rgba(255,170,0,.18)" stroke="#e08e00" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+    g += `<rect x="${ix}" y="${iy}" width="${ra*s}" height="${rb*s}" rx="1.5" fill="#4da3ff" stroke="#0a4f9f" stroke-width="1"/>`;
+  } else {
+    g += `<rect x="${ex}" y="${ey}" width="${na*s}" height="${nb*s}" rx="2" fill="#4da3ff" stroke="#0a4f9f" stroke-width="1"/>`;
+  }
+  const t = (x,y,txt,anc) => `<text x="${x}" y="${y}" text-anchor="${anc||'middle'}" font-size="9.5" font-weight="700" fill="#475467">${txt}</text>`;
+  g += t(x0+cw/2, y0+ch+13, fmt(a));
+  g += `<text x="${x0-4}" y="${y0+ch/2}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475467" transform="rotate(-90 ${x0-4} ${y0+ch/2})">${fmt(b)}</text>`;
+  return `<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="${kind} view">${g}</svg>`;
+}
+
+function ring(pct){
+  const R=34, C=2*Math.PI*R, off=C*(1-Math.min(1,pct));
+  const col = pct>.85 ? '#b54708' : '#007BFF';
+  return `<svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="${R}" fill="none" stroke="#e7ebf1" stroke-width="9"/>
+    <circle cx="42" cy="42" r="${R}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 42 42)"/>
+    <text x="42" y="47" text-anchor="middle" font-size="18" font-weight="800" fill="#14171c">${Math.round(pct*100)}%</text></svg>`;
+}
+
+/* ---------------- text helpers ---------------- */
+const CASE_AX = ['Case length','Case width','Case height'];
+const ITEM_AX = ['your L','your D','your H'];
+const SHORT_AX = ['L','W','H'];
+const sname = c => SERIES[c.series].n;
+const title = c => `${esc(c.brand)} ${esc(c.model)}`;
+function subtitle(c){ return esc(sname(c)) + (c.group && c.group !== sname(c) ? ' · ' + esc(c.group.replace(/^Protector /,'')) : '') + (c.note ? ' · ' + esc(c.note) : ''); }
+const lb = kg => (kg*2.20462).toFixed(1);
+const kgTxt = c => c.kg ? `${c.kg.toFixed(2)} kg · ${lb(c.kg)} lb` : '—';
+function quality(f){
+  if(f>=.88) return ['TIGHT FIT','warn'];
+  if(f>=.55) return ['GOOD FIT','ok'];
+  return ['ROOMY','neutral'];
+}
+
+function hero(r, raw, pad, isTop){
+  const c = r.c, p = r.perm, rawPerm = p.map(i => raw[i]);
+  const rows = [0,1,2].map(k => {
+    const diff = r.spare[k];
+    return `<tr><td>${CASE_AX[k]}</td><td>${fmt(c.inner[k])}</td><td>${ITEM_AX[p[k]]} · ${fmt(raw[p[k]])}${pad?` <span style="color:#98a2b3">+${fmt(pad*2)}</span>`:''}</td>
+      <td class="${diff>=0?'sp':'sh'}">${diff>=0?'+':'−'}${fmt(Math.abs(diff))}</td></tr>`;
+  }).join('');
+  const [qt,qc] = quality(r.fill);
+  const rotated = p[0]!==0 || p[1]!==1 || p[2]!==2;
+  const minSpare = Math.min(...r.spare);
+  let tip = '';
+  if(r.fill >= .88) tip = `<div class="tip warn"><b>Very little spare room.</b> Only ${fmt(minSpare)} ${state.unit} left on the tightest side — check handles, hinges and foam thickness before ordering.</div>`;
+  else if(rotated) tip = `<div class="tip info"><b>Orientation:</b> place your item with ${[0,1,2].map(k=>`${ITEM_AX[p[k]].replace('your ','')} along case ${['length','width','height'][k]}`).join(', ')}.</div>`;
+  const dep = (c.lid!=null) ? `<div><small>Lid / base depth</small><b>${fmt(c.lid)} / ${fmt(c.base)} ${state.unit}</b></div>` : `<div><small>Weight (empty)</small><b>${kgTxt(c)}</b></div>`;
+  const wt = (c.lid!=null) ? `<div><small>Weight (empty)</small><b>${kgTxt(c)}</b></div>` : `<div><small>Interior (in)</small><b>${fmt3(c.inner,'in')}</b></div>`;
+  return `<div class="card hero" style="border-top-color:${bcol(c.brand)}">
+    <div class="hero-head">
+      <div>
+        <div class="badges"><span class="badge ${isTop?'':'neutral'}">${isTop?'✓ BEST MATCH':'✓ SELECTED'}</span><span class="badge ${qc}">${qt}</span><span class="badge brand"><i style="background:${bcol(c.brand)}"></i>${esc(c.brand)}</span></div>
+        <h3>${title(c)}</h3>
+        <div class="sub">${subtitle(c)}</div>
+      </div>
+      <div class="gauge">${ring(r.fill)}<div class="gt"><b>Interior used</b>Tightest side: +${fmt(minSpare)} ${state.unit}</div></div>
+    </div>
+    <div class="hero-body">
+      <div>
+        <div class="vw"><div class="vt"><span>Isometric view</span><span>${fmt3(c.inner)} ${state.unit}</span></div>${isoView(r, rawPerm, pad)}
+          <div class="legend"><span><i style="background:#2386f5"></i>Your item</span>${pad>0.5?`<span><i style="background:rgba(255,170,0,.45);border:1px dashed #e08e00"></i>Foam envelope</span>`:''}<span><i style="background:#fff;border:2px solid #1b1f27"></i>Case interior</span></div>
+        </div>
+        <div class="vw2">
+          <div class="vw"><div class="vt"><span>Top view</span></div>${orthoView(r, rawPerm, pad, 'top')}</div>
+          <div class="vw"><div class="vt"><span>Side view</span></div>${orthoView(r, rawPerm, pad, 'side')}</div>
+        </div>
+      </div>
+      <div>
+        <table class="t"><thead><tr><th>Axis</th><th>Interior</th><th>Item</th><th>Spare</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="meta">
+          <div><small>Interior (${state.unit})</small><b>${fmt3(c.inner)}</b></div>
+          <div><small>Exterior (${state.unit})</small><b>${fmt3(c.outer)}</b></div>
+          ${wt}
+          ${dep}
+        </div>
+        ${tip}
+      </div>
+    </div>
+  </div>`;
+}
+
+function card(r, i, miss){
+  const c = r.c;
+  const pills = [0,1,2].map(k => {
+    const v = miss ? -r.short[k] : r.spare[k];
+    const bad = miss && r.short[k] > 0, zero = miss && !bad;
+    return `<span class="pill ${bad?'bad':zero?'zero':''}">${SHORT_AX[k]} ${v>=0?(zero?'':'+'):'−'}${zero?'ok':fmt(Math.abs(v))}</span>`;
+  }).join('');
+  const attr = miss ? '' : `data-key="${esc(c.key)}"`;
+  return `<${miss?'div':'button'} class="rc ${miss?'miss':''}" ${attr}>
+    <div class="rc-top"><div><div class="rk"><i style="background:${bcol(c.brand)}"></i>${miss?'TOO SMALL':'#'+(i+1)} · ${esc(c.brand.toUpperCase())}</div><h4>${esc(c.model)}</h4></div><span class="tag">${esc(sname(c))}</span></div>
+    <div class="dm">${fmt3(c.inner)} ${state.unit}<small>${fmt3(c.inner,'in')} in · ${kgTxt(c)}</small></div>
+    <div class="pills">${pills}</div>
+    ${miss ? '' : `<div class="bar"><i style="width:${Math.max(3,Math.round(r.fill*100))}%"></i></div><div class="bar-l"><span>Interior used</span><span>${Math.round(r.fill*100)}%</span></div>`}
+  </${miss?'div':'button'}>`;
+}
+
+let lastText = '';
+const SORTS = {tight:'Tightest fit', small:'Smallest outside', light:'Lightest'};
+/* mobile: results sit below the form, so show a shortcut until they are on screen */
+function syncJump(){
+  const t = $('results').querySelector('.strip');
+  const n = t ? t.querySelector('.cnt').textContent : '';
+  $('jump').textContent = 'See results · ' + n + ' ↓';
+  $('jump').classList.toggle('show', !!t && t.getBoundingClientRect().top > innerHeight - 80);
+}
+addEventListener('scroll', syncJump, {passive:true});
+addEventListener('resize', syncJump);
+$('jump').onclick = () => { if(document.activeElement) document.activeElement.blur(); window.scrollTo({top: $('results').getBoundingClientRect().top + scrollY - 74, behavior:'smooth'}); };
+
+function render(){
+  setTimeout(syncJump);
+  const raw = [num(state.L), num(state.D), num(state.H)].map(v => v * UF[state.unit]);
+  const pad = num(state.C) * UF[state.unit];
+  const R = $('results');
+  if(!(raw[0] && raw[1] && raw[2])){
+    lastText = '';
+    R.innerHTML = `<div class="card empty"><div class="ic"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#007BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></div>
+      <h3>Enter your item size</h3><p>Type Length, Depth and Height of what you want to protect.<br>The closest matching case from every selected brand appears instantly.</p></div>`;
+    return;
+  }
+  const need = raw.map(v => v + 2*pad);
+  const pool = CASES.filter(c => state.brands.includes(c.brand) && state.series.includes(c.series));
+  if(!pool.length){ R.innerHTML = `<div class="card empty"><h3>No catalog selected</h3><p>Turn on at least one brand and series.</p></div>`; return; }
+  const {fits, misses} = evaluate(pool, need, state.rot, state.sort);
+  const itemTxt = `${fmt3(raw)} ${state.unit}` + (pad ? ` + ${fmt(pad)} ${state.unit} foam/side` : '');
+  let html = `<div class="print-only"><h1>Case fit report</h1><p>Item ${esc(itemTxt)} · ${state.rot?'any orientation':'fixed orientation'} · interior match · ${new Date().toLocaleDateString()}</p></div>`;
+  html += `<div class="strip"><span>Item</span><b>${esc(itemTxt)}</b><span>Needs interior at least</span><b>${fmt3(need)} ${state.unit}</b><span class="grow"></span><span class="cnt">${fits.length} fit${fits.length===1?'':'s'}</span></div>`;
+
+  if(fits.length){
+    const byBrand = state.brands.map(b => ({b, r: fits.find(f => f.c.brand === b)}));
+    const hr = (state.focus && fits.find(f => f.c.key === state.focus)) || fits[0];
+    if(state.brands.length > 1){
+      html += `<div class="brands">` + byBrand.map(({b,r}) => r
+        ? `<button class="bb ${hr===r?'on':''}" data-key="${esc(r.c.key)}"><div class="bn"><i style="background:${bcol(b)}"></i>Best ${esc(b)}</div><h4>${esc(r.c.model)}</h4><p>${fmt3(r.c.inner)} ${state.unit}</p><div class="bf"><span>${Math.round(r.fill*100)}% used</span><span>${r.c.kg?r.c.kg.toFixed(1)+' kg':'—'}</span></div></button>`
+        : `<div class="bb none"><div class="bn"><i style="background:${bcol(b)}"></i>Best ${esc(b)}</div><h4>No fit</h4><p>Nothing large enough</p></div>`).join('') + `</div>`;
+    }
+    html += hero(hr, raw, pad, hr === fits[0]);
+    const rest = fits.filter(f => f !== hr);
+    const shown = state.showAll ? rest : rest.slice(0, 8);
+    if(rest.length){
+      html += `<div class="sec-h"><h3>Other cases that fit <span style="margin-left:6px">${rest.length}</span></h3><div class="sorts">${Object.keys(SORTS).map(k=>`<button class="chip sm ${state.sort===k?'on':''}" data-sort="${k}">${SORTS[k]}</button>`).join('')}</div></div>
+        <div class="list">${shown.map((r,i)=>card(r,i+1,false)).join('')}</div>`;
+      if(rest.length > 8) html += `<button class="btn ghost more" id="more">${state.showAll?'Show fewer':'Show all '+rest.length+' cases'}</button>`;
+    }
+    const b = hr;
+    lastText = `Item ${itemTxt} → ${b.c.brand} ${b.c.model}, interior ${fmt3(b.c.inner)} ${state.unit} (${fmt3(b.c.inner,'in')} in), ${Math.round(b.fill*100)}% filled${b.c.kg?`, ${b.c.kg.toFixed(2)} kg`:''}`;
+  } else {
+    lastText = '';
+    html += `<div class="card hero" style="border-top-color:#d92d20"><span class="badge bad">NO CASE FITS</span>
+      <h3>Too large for the selected catalog</h3><div class="sub">Nothing is big enough${state.rot?'':' in this orientation'}. Closest options are below${state.rot?'':' — try “Allow any direction”'}${pad?' or reduce the foam thickness':''}.</div></div>`;
+  }
+  if(misses.length){
+    html += `<div class="sec-h"><h3>${fits.length?'Closest that are too small':'Closest options'}</h3><span>shortfall in red</span></div><div class="list">${misses.slice(0,4).map(r=>card(r,0,true)).join('')}</div>`;
+  }
+  html += `<p class="note">Matched on <b>interior</b> size. Ranking uses the least wasted interior volume unless you change the sort. Case height is the total interior depth (lid + base). Catalog sizes are nominal — always allow for handles, hinges and any extra accessories, and confirm critical sizes on the manufacturer's current datasheet.</p>`;
+  R.innerHTML = html;
+  const m = $('more'); if(m) m.onclick = () => { state.showAll = !state.showAll; render(); };
+}
+
+/* ---- events ---- */
+['L','D','H','C'].forEach(k => $('in'+k).addEventListener('input', e => { state[k] = e.target.value; state.focus = null; persist(); if(k==='C') syncPadChips(); render(); }));
+function syncPadChips(){ document.querySelectorAll('#padQuick .chip').forEach(b => b.classList.toggle('on', (num(state.C)===+b.dataset.v) || (!num(state.C) && +b.dataset.v===0))); }
+$('padQuick').addEventListener('click', e => { const b = e.target.closest('.chip'); if(!b) return; state.C = +b.dataset.v ? b.dataset.v : ''; state.focus = null; $('inC').value = state.C; persist(); syncPadChips(); render(); });
+$('rot').addEventListener('change', e => { state.rot = e.target.checked; state.focus = null; persist(); render(); });
+$('brandChips').addEventListener('click', e => {
+  const b = e.target.closest('.chip[data-b]'); if(!b) return;
+  const k = b.dataset.b, i = state.brands.indexOf(k);
+  if(i>=0) state.brands.splice(i,1); else state.brands.push(k);
+  state.focus = null; state.showAll = false; persist(); buildChips(); render();
+});
+$('series').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if(!b) return;
+  const k = b.dataset.k, i = state.series.indexOf(k);
+  if(i>=0) state.series.splice(i,1); else state.series.push(k);
+  state.focus = null; state.showAll = false; persist(); buildChips(); render();
+});
+$('results').addEventListener('click', e => {
+  const s = e.target.closest('[data-sort]');
+  if(s){ state.sort = s.dataset.sort; state.focus = null; persist(); render(); return; }
+  const c = e.target.closest('[data-key]');
+  if(c){ state.focus = c.dataset.key; render(); const t = $('results').querySelector('.hero'); if(t) window.scrollTo({top: Math.max(0, t.getBoundingClientRect().top + scrollY - 84), behavior:'smooth'}); }
+});
+$('unitSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b || b.dataset.u === state.unit) return;
+  const from = UF[state.unit], to = UF[b.dataset.u], dp = b.dataset.u==='in'?2:b.dataset.u==='cm'?1:0;
+  ['L','D','H','C'].forEach(k => { const v = num(state[k]); if(v) state[k] = String(+(v*from/to).toFixed(dp)); });
+  state.unit = b.dataset.u; persist(); syncInputs(); render();
+});
+$('reset').onclick = () => { state.L = state.D = state.H = state.C = ''; state.focus = null; state.showAll = false; persist(); syncInputs(); render(); $('inL').focus(); };
+$('print').onclick = () => { if(!lastText){ toast('Enter a size first'); return; } window.print(); };
+$('copy').onclick = () => {
+  if(!lastText){ toast('Enter a size first'); return; }
+  const done = () => toast('Result copied');
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lastText).then(done, () => fallback());
+  else fallback();
+  function fallback(){ const t=document.createElement('textarea'); t.value=lastText; document.body.appendChild(t); t.select(); try{document.execCommand('copy');done();}catch(e){toast('Copy not supported');} t.remove(); }
+};
+
+$('nojs').remove();
+syncInputs(); buildChips(); render();
+</script>
+<script>if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
